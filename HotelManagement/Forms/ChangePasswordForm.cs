@@ -1,17 +1,18 @@
 ﻿using System;
 using System.Windows.Forms;
+using HotelManagement.Data;
 using HotelManagement.Models;
 
 namespace HotelManagement.Forms {
   public partial class ChangePasswordForm : Form {
     private User _user;
-    private DbManager _db;
+    private UserRepository _userRepo;
     public bool PasswordChanged { get; private set; }
 
-    public ChangePasswordForm(User user, DbManager db) {
+    public ChangePasswordForm(User user, UserRepository userRepo) {
       InitializeComponent();
       _user = user;
-      _db = db;
+      _userRepo = userRepo;
       PasswordChanged = false;
     }
 
@@ -31,7 +32,7 @@ namespace HotelManagement.Forms {
 
       _user.Password = txtNewPassword.Text;
       _user.FirstLogin = false;
-      _db.UpdateUser(_user);
+      _userRepo.UpdateUser(_user);
       PasswordChanged = true;
       MessageBox.Show("Пароль успешно изменён.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
       Close();

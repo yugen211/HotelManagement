@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Windows.Forms;
+using HotelManagement.Data;
 using HotelManagement.Models;
 
 namespace HotelManagement.Forms {
   public partial class EditUserForm : Form {
     private User _user;
-    private DbManager _db;
-    public EditUserForm(User user, DbManager db) {
+    private UserRepository _userRepo;
+
+    public EditUserForm(User user, UserRepository userRepo) {
       InitializeComponent();
       _user = user;
-      _db = db;
+      _userRepo = userRepo;
       txtUsername.Text = user.Username;
       cbRole.SelectedItem = user.Role;
       chkBlocked.Checked = user.IsBlocked;
@@ -22,14 +24,9 @@ namespace HotelManagement.Forms {
         _user.Password = "temp123";
         _user.FirstLogin = true;
       }
-      _db.UpdateUser(_user);
+      _userRepo.UpdateUser(_user);
       DialogResult = DialogResult.OK;
       Close();
-    }
-
-    private void btnCancel_Click(object sender, EventArgs e) {
-      this.DialogResult = DialogResult.Cancel;
-      this.Close();
     }
   }
 }

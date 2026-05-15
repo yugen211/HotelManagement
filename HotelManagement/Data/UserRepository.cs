@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using System.Data.SQLite;
 using HotelManagement.Models;
 
-namespace HotelManagement {
-  public class DbManager {
-    private readonly string _connectionString = $"Data Source={AppDomain.CurrentDomain.BaseDirectory}hotel.db;Version=3;";
-
+namespace HotelManagement.Data {
+  public class UserRepository : BaseRepository {
+    // Получить пользователя по логину
     public User GetUserByUsername(string username) {
       using (var conn = new SQLiteConnection(_connectionString)) {
         conn.Open();
@@ -32,6 +31,7 @@ namespace HotelManagement {
       return null;
     }
 
+    // Обновить данные пользователя
     public void UpdateUser(User user) {
       using (var conn = new SQLiteConnection(_connectionString)) {
         conn.Open();
@@ -51,6 +51,7 @@ namespace HotelManagement {
       }
     }
 
+    // Получить список всех пользователей
     public List<User> GetAllUsers() {
       var list = new List<User>();
       using (var conn = new SQLiteConnection(_connectionString)) {
@@ -87,26 +88,14 @@ namespace HotelManagement {
         }
       }
     }
-
-    public double GetOccupancyPercent() {
-      DateTime now = DateTime.Now;
-      DateTime start = new DateTime(now.Year, now.Month, 1);
-      DateTime end = start.AddMonths(1).AddDays(-1);
+    
+    public void DeleteUser(int id) {
       using (var conn = new SQLiteConnection(_connectionString)) {
         conn.Open();
-        string sql = @"
-                    SELECT ROUND(
-                        CAST(SUM(julianday(COALESCE(CheckOutDate, @end)) - julianday(CheckInDate)) AS REAL) 
-                        / ( (SELECT COUNT(*) FROM Rooms) * CAST(julianday(@end) - julianday(@start) + 1 AS INTEGER) ) * 100
-                    , 2)
-                    FROM Bookings
-                    WHERE CheckInDate <= @end AND (CheckOutDate IS NULL OR CheckOutDate >= @start)
-                ";
+        string sql = "DELETE FROM Users WHERE Id=@id";
         using (var cmd = new SQLiteCommand(sql, conn)) {
-          cmd.Parameters.AddWithValue("@start", start.ToString("yyyy-MM-dd"));
-          cmd.Parameters.AddWithValue("@end", end.ToString("yyyy-MM-dd"));
-          object result = cmd.ExecuteScalar();
-          return result == DBNull.Value ? 0 : Convert.ToDouble(result);
+          cmd.Parameters.AddWithValue("@id", id);
+          cmd.ExecuteNonQuery();
         }
       }
     }

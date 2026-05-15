@@ -1,21 +1,23 @@
 ﻿using System;
 using System.Windows.Forms;
-using HotelManagement.Forms;
+using HotelManagement.Data;
 using HotelManagement.Models;
+using HotelManagement.Forms;
 
 namespace HotelManagement {
   public partial class LoginForm : Form {
-    private DbManager _db;
+    private UserRepository _userRepo;
+
     public LoginForm() {
       InitializeComponent();
-      _db = new DbManager();
+      _userRepo = new UserRepository();
     }
 
     private void btnLogin_Click(object sender, EventArgs e) {
       string username = txtUsername.Text.Trim();
       string password = txtPassword.Text;
 
-      var user = _db.GetUserByUsername(username);
+      var user = _userRepo.GetUserByUsername(username);
       if (user == null) {
         MessageBox.Show("Неверный логин или пароль.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         return;
@@ -32,18 +34,18 @@ namespace HotelManagement {
           user.IsBlocked = true;
           MessageBox.Show("Превышено количество попыток. Учётная запись заблокирована.", "Блокировка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
-        _db.UpdateUser(user);
+        _userRepo.UpdateUser(user);
         MessageBox.Show("Неверный логин или пароль.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         return;
       }
 
       user.FailedAttempts = 0;
       user.LastLoginDate = DateTime.Now;
-      _db.UpdateUser(user);
+      _userRepo.UpdateUser(user);
       MessageBox.Show("Вы успешно авторизовались.", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
       if (user.FirstLogin) {
-        var changeForm = new ChangePasswordForm(user, _db);
+        var changeForm = new ChangePasswordForm(user, _userRepo);
         changeForm.ShowDialog();
         if (changeForm.PasswordChanged)
           OpenMainForm(user);
@@ -58,9 +60,9 @@ namespace HotelManagement {
     private void OpenMainForm(User user) {
       Form mainForm;
       if (user.Role == "Admin")
-        mainForm = new AdminMainForm(_db, user);
+        mainForm = new AdminMainForm(_userRepo, user);
       else
-        mainForm = new UserMainForm(_db);
+        mainForm = new UserMainForm();
       mainForm.FormClosed += (s, args) => Application.Exit();
       mainForm.Show();
       this.Hide();

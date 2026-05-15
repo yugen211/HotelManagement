@@ -1,73 +1,75 @@
 ﻿using System;
 using System.Windows.Forms;
+using HotelManagement.Data;
 using HotelManagement.Models;
-using Microsoft.VisualBasic;
 
 namespace HotelManagement.Forms {
   public partial class AdminMainForm : Form {
-    private DbManager _db;
+    private UserRepository _userRepo;
     private User _currentUser;
-    private BindingSource _usersBinding = new BindingSource();
+    private BookingRepository _bookingRepo;
+    private RoomRepository _roomRepo;
+    private GuestRepository _guestRepo;
+    private PaymentRepository _paymentRepo;
+    private EmployeeRepository _employeeRepo;
+    private CleaningTaskRepository _cleaningRepo;
 
-    public AdminMainForm(DbManager db, User currentUser) {
+    public AdminMainForm(UserRepository userRepo, User currentUser) {
       InitializeComponent();
-      _db = db;
+      _userRepo = userRepo;
       _currentUser = currentUser;
-      LoadUsers();
-      LoadOccupancy();
+      _bookingRepo = new BookingRepository();
+      _roomRepo = new RoomRepository();
+      _guestRepo = new GuestRepository();
+      _paymentRepo = new PaymentRepository();
+      _employeeRepo = new EmployeeRepository();
+      _cleaningRepo = new CleaningTaskRepository();
     }
 
-    private void LoadUsers() {
-      var users = _db.GetAllUsers();
-      _usersBinding.DataSource = users;
-      dgvUsers.DataSource = _usersBinding;
-      dgvUsers.Columns["Password"].Visible = false;
+    private void manageUsersToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new UserManagementForm(_userRepo);
+      form.ShowDialog();
     }
 
-    private void LoadOccupancy() {
-      double percent = _db.GetOccupancyPercent();
-      lblOccupancy.Text = $"Процент загрузки номерного фонда (текущий месяц): {percent:F2}%";
+
+    private void manageRoomsToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new RoomManagementForm(_roomRepo);
+      form.ShowDialog();
     }
 
-    private void btnAddUser_Click(object sender, EventArgs e) {
-      string username = Interaction.InputBox("Введите логин нового пользователя:", "Добавление");
-      if (string.IsNullOrWhiteSpace(username)) return;
-      string role = MessageBox.Show("Назначить роль Администратора?", "Роль", MessageBoxButtons.YesNo) == DialogResult.Yes ? "Admin" : "User";
-      try {
-        _db.AddUser(username, "temp123", role);
-        LoadUsers();
-        MessageBox.Show("Пользователь добавлен. Временный пароль: temp123", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-      }
-      catch (Exception ex) {
-        MessageBox.Show($"Ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-      }
+    private void manageGuestsToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new GuestManagementForm(_guestRepo);
+      form.ShowDialog();
     }
 
-    private void btnUnblock_Click(object sender, EventArgs e) {
-      if (dgvUsers.CurrentRow == null) return;
-      var user = (User)dgvUsers.CurrentRow.DataBoundItem;
-      if (user.Role == "Admin" && user.Username == _currentUser.Username) {
-        MessageBox.Show("Нельзя разблокировать самого себя через эту кнопку.");
-        return;
-      }
-      user.IsBlocked = false;
-      user.FailedAttempts = 0;
-      _db.UpdateUser(user);
-      LoadUsers();
-      MessageBox.Show("Пользователь разблокирован.");
+    private void manageBookingsToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new BookingManagementForm(_bookingRepo, _guestRepo, _roomRepo);
+      form.ShowDialog();
     }
 
-    private void btnEditUser_Click(object sender, EventArgs e) {
-      if (dgvUsers.CurrentRow == null) return;
-      var user = (User)dgvUsers.CurrentRow.DataBoundItem;
-      var editForm = new EditUserForm(user, _db);
-      if (editForm.ShowDialog() == DialogResult.OK)
-        LoadUsers();
+    private void checkInToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new CheckInForm(_guestRepo, _roomRepo, _bookingRepo, _paymentRepo);
+      form.ShowDialog();
     }
 
-    private void btnRefreshOccupancy_Click(object sender, EventArgs e) {
-      double percent = _db.GetOccupancyPercent();
-      lblOccupancy.Text = $"Процент загрузки номерного фонда (текущий месяц): {percent:F2}%";
+    private void checkOutToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new CheckOutForm(_bookingRepo, _roomRepo, _guestRepo);
+      form.ShowDialog();
+    }
+
+    private void manageCleaningToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new CleaningManagementForm(_cleaningRepo, _roomRepo, _employeeRepo);
+      form.ShowDialog();
+    }
+
+    private void manageEmployeesToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new EmployeeManagementForm(_employeeRepo);
+      form.ShowDialog();
+    }
+
+    private void financialReportsToolStripMenuItem_Click(object sender, EventArgs e) {
+      var form = new ReportForm(_bookingRepo, _paymentRepo, _roomRepo);
+      form.ShowDialog();
     }
   }
 }
